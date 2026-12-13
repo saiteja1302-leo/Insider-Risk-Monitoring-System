@@ -1,278 +1,386 @@
-# Insider Risk Monitoring System
 
-> End-to-end threat detection pipeline: SQL · Python · Isolation Forest · Power BI
+# Financial Fraud Detection System
+
+<p align="center">
+  <strong>An End-to-End Machine Learning and SQL Project for Detecting Suspicious Financial Transactions</strong>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.11+-blue?logo=python" />
+  <img src="https://img.shields.io/badge/SQL-MySQL-orange?logo=mysql" />
+  <img src="https://img.shields.io/badge/Machine%20Learning-XGBoost-green" />
+  <img src="https://img.shields.io/badge/Explainability-SHAP-purple" />
+  <img src="https://img.shields.io/badge/Dashboard-Streamlit-red?logo=streamlit" />
+</p>
 
 ---
 
 ## Overview
 
-Organizations generate millions of employee access logs daily. Security teams need a way to identify suspicious activities such as after-hours access, excessive data downloads, access to confidential files, and unusual behavior patterns. This project builds a production-ready risk-scoring system and interactive dashboard to detect potential insider threats.
+Financial fraud detection is a challenging classification problem because fraudulent transactions represent only a small proportion of overall transaction activity.
 
----
+This project develops an end-to-end fraud detection pipeline using **Python, MySQL, SQL, and machine learning** to identify suspicious financial transactions, evaluate different detection approaches, and explain model predictions.
 
-## Architecture
+The system combines SQL-based data preparation, supervised and unsupervised machine learning, model explainability, and an interactive Streamlit dashboard.
 
+The project also compares two feature sets:
+
+- **Full Feature Model:** Uses information available after a transaction, including updated account balances.
+- **Real-Time Feature Model:** Uses features designed to be available before transaction completion.
+
+The real-time model is the intended candidate for pre-transaction fraud detection.
+
+## Key Features
+
+- SQL-based data ingestion and feature engineering using MySQL.
+- Time-based training, validation, and testing.
+- Comparison of Logistic Regression, XGBoost, and Isolation Forest.
+- Separate full and real-time feature sets.
+- Fraud probability scoring and threshold selection.
+- SHAP-based model explainability.
+- Interactive Streamlit dashboard.
+- Transaction exploration and fraud-risk analytics.
+- Precision-recall and classification performance evaluation.
+
+## Technology Stack
+
+| Category | Technologies |
+|---|---|
+| Programming | Python |
+| Database | MySQL |
+| Query Language | SQL |
+| Data Processing | Pandas, NumPy |
+| Machine Learning | Scikit-learn, XGBoost |
+| Unsupervised Learning | Isolation Forest |
+| Explainable AI | SHAP |
+| Visualization | Matplotlib, Plotly |
+| Dashboard | Streamlit |
+| Database Connectivity | SQLAlchemy, PyMySQL |
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    A[PaySim Transaction Dataset] --> B[MySQL Database]
+    B --> C[SQL Data Exploration]
+    C --> D[SQL Feature Engineering]
+    D --> E[Feature Table]
+    E --> F[Time-Based Data Split]
+    F --> G[Model Training]
+    G --> H[Logistic Regression]
+    G --> I[XGBoost]
+    G --> J[Isolation Forest]
+    H --> K[Model Evaluation]
+    I --> K
+    J --> K
+    K --> L[Fraud Probability Scoring]
+    L --> M[SHAP Explanations]
+    L --> N[Streamlit Dashboard]
+    M --> N
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                     DATA PIPELINE                               │
-│                                                                 │
-│  Raw Logs  ──►  Python ETL  ──►  Risk Engine  ──►  Power BI   │
-│               (Faker/Pandas)    (Rules + ML)      Dashboard    │
-│                                                                 │
-│  ┌──────────┐   ┌──────────┐   ┌───────────┐   ┌──────────┐  │
-│  │Synthetic │   │generate_ │   │risk_      │   │3-page    │  │
-│  │Dataset   │──►│dataset.py│──►│scoring.py │──►│dashboard │  │
-│  │10K rows  │   │          │   │           │   │          │  │
-│  └──────────┘   └──────────┘   └───────────┘   └──────────┘  │
-│                                      │                         │
-│                              ┌───────┴────────┐               │
-│                              │  SQL Queries   │               │
-│                              │  (25 queries)  │               │
-│                              └────────────────┘               │
-└─────────────────────────────────────────────────────────────────┘
-```
 
----
+## Dataset
+
+The project uses the PaySim synthetic financial transaction dataset.
+
+The dataset contains simulated financial transactions with information such as:
+
+- Transaction type
+- Transaction amount
+- Sender and receiver balances
+- Transaction sequence
+- Fraud labels
+
+The target variable is `is_fraud`:
+
+| Value | Meaning |
+|---|---|
+| 0 | Legitimate transaction |
+| 1 | Fraudulent transaction |
+
+The dataset is processed and stored in MySQL before feature extraction and model training.
+
+## SQL and Feature Engineering
+
+SQL is used to create the database structure, load transaction data, explore transaction patterns, and construct engineered features.
+
+The SQL scripts are organised into four stages:
+
+| File | Purpose |
+|---|---|
+| `01_create_tables.sql` | Database table creation |
+| `02_load_data.sql` | Transaction data loading |
+| `03_explore.sql` | Exploratory SQL queries |
+| `04_feature_engineering.sql` | Feature construction |
+
+The engineered features include:
+
+- Transaction amount and transaction type.
+- Sender and receiver balance information.
+- Balance-related transaction errors.
+- Transaction amount ratios.
+- Previous transaction counts.
+- Time since previous transactions.
+- Account balance indicators.
+
+These features provide the input variables for the machine learning models.
+
+## Machine Learning Approach
+
+Three machine learning approaches are evaluated.
+
+### 1. Logistic Regression
+
+Used as a supervised baseline model to establish a reference for fraud classification performance.
+
+### 2. XGBoost
+
+Used as the primary supervised learning approach to capture nonlinear relationships and interactions between transaction features.
+
+### 3. Isolation Forest
+
+Used as an unsupervised anomaly detection approach to identify unusual transaction patterns without relying on fraud labels during model fitting.
+
+### Full vs Real-Time Feature Sets
+
+Two separate feature configurations are evaluated.
+
+**Full Feature Set**
+
+Includes post-transaction information such as updated sender and receiver balances. It provides an experimental benchmark but is not suitable for genuine pre-transaction deployment.
+
+**Real-Time Feature Set**
+
+Uses features intended to be available before transaction completion. This is the more relevant feature configuration for a real-time fraud detection application.
+
+## Model Evaluation
+
+The dataset is split chronologically using the transaction `step` variable rather than a random split.
+
+- Training: Step ≤ 500
+- Validation: 500 < Step ≤ 600
+- Testing: Step > 600
+
+The validation set is used for threshold selection, while the test set is used for final evaluation.
+
+### Evaluation Metrics
+
+The models are evaluated using:
+
+- Precision
+- Recall
+- Precision-Recall AUC
+- ROC AUC
+- False alarms
+- Fraud transactions detected
+- Fraud transactions missed
+
+### Model Comparison
+
+Results from the held-out test set:
+
+| Model | PR-AUC | ROC-AUC | Precision | Recall | False Alarms |
+|---|---:|---:|---:|---:|---:|
+| Logistic Regression (Full) | 0.9985 | 0.9999 | 100% | 81.88% | 0 |
+| XGBoost (Full) | 0.9996 | 1.0000 | 100% | 96.12% | 0 |
+| Logistic Regression (Realtime) | 0.9215 | 0.9954 | 73.84% | 90.50% | 513 |
+| XGBoost (Realtime) | 0.9953 | 0.9998 | 98.41% | 89.00% | 23 |
+| Isolation Forest (Full) | 0.1480 | 0.7911 | 5.23% | 89.25% | 25,864 |
+
+### Key Observations
+
+- XGBoost achieved the strongest overall results among the evaluated models.
+- The full XGBoost model detected 1,538 of 1,600 fraudulent test transactions.
+- The real-time XGBoost model detected 1,424 of 1,600 fraudulent test transactions.
+- The real-time XGBoost model achieved 98.41% precision with 89% recall and 23 false alarms.
+- Isolation Forest demonstrated the trade-off between anomaly detection recall and false-positive volume.
+
+**Important:** The full model uses post-transaction information. Its results should not be interpreted as evidence of pre-transaction detection performance. The reported metrics are experimental results on the selected historical test split, not production guarantees.
+
+## Model Explainability
+
+SHAP (SHapley Additive exPlanations) is used to understand the contribution of individual features to model predictions.
+
+The project generates:
+
+- Global feature importance visualizations.
+- Feature contribution analysis for flagged transactions.
+- Transaction-level explanations.
+
+### SHAP Summary
+
+![SHAP Summary](reports/shap_summary.png)
+
+The saved SHAP summary visualizes the features influencing the full XGBoost model.
+
+## Model Performance Visualization
+
+The precision-recall curves compare the classification performance of the evaluated models.
+
+![Precision Recall Curves](reports/pr_curves.png)
+
+## Interactive Dashboard
+
+The Streamlit dashboard provides an interface for exploring model results and suspicious transactions.
+
+### Dashboard Modules
+
+**1. Overview**
+- Fraud detection summary.
+- Transaction statistics.
+- Key model performance indicators.
+
+**2. Model Performance**
+- Comparison of machine learning models.
+- Precision, recall, and PR-AUC.
+- Evaluation metrics.
+
+**3. Fraud Analytics**
+- Risk score distributions.
+- Risk classification.
+- Transaction amount analysis.
+- Transaction type analysis.
+
+**4. Transaction Explorer**
+- Transaction-level investigation.
+- Fraud score exploration.
+- Suspicious transaction filtering.
+
+**5. AI Explanations**
+- SHAP-based feature contributions.
+- Explanation of factors influencing model predictions.
 
 ## Project Structure
 
-```
-insider-risk-system/
-├── data/
-│   ├── employees.csv                  # 150 synthetic employees
-│   ├── access_logs.csv                # 10,000 raw access events
-│   ├── access_logs_enriched.csv       # Logs with risk scores
-│   ├── employee_risk_scores.csv       # Final employee risk profiles
-│   ├── monthly_trend.csv              # Monthly aggregates
-│   └── department_summary.csv         # Department-level summary
+```text
+financial-fraud-detection/
 │
-├── python/
-│   ├── generate_dataset.py            # Synthetic data generator
-│   └── risk_scoring.py                # Risk engine + ML anomaly detection
+├── app.py
+├── README.md
+├── requirements.txt
+├── .gitignore
+│
+├── data/
+│   ├── flagged_transactions.csv
+│   └── test_scored_transactions.csv
+│
+├── models/
+│   ├── xgb_full.json
+│   └── xgb_realtime.json
+│
+├── notebooks/
+│
+├── reports/
+│   ├── explanations.csv
+│   ├── metrics.csv
+│   ├── pr_curves.png
+│   └── shap_summary.png
 │
 ├── sql/
-│   └── risk_queries.sql               # 25 production SQL queries
+│   ├── 01_create_tables.sql
+│   ├── 02_load_data.sql
+│   ├── 03_explore.sql
+│   └── 04_feature_engineering.sql
 │
-├── docs/
-│   ├── data_dictionary.md             # Column definitions
-│   ├── er_diagram.md                  # Entity relationships
-│   └── architecture.md                # System architecture
-│
-└── README.md                          # This file
+└── src/
+    ├── db.py
+    ├── load_data.py
+    ├── train_models.py
+    ├── explain_flagged.py
+    ├── test_db.py
+    └── check_scores.py
 ```
 
----
+## Installation and Setup
 
-## Quick Start
+### 1. Clone the repository
 
-### 1. Install dependencies
 ```bash
-pip install pandas numpy scikit-learn faker openpyxl matplotlib seaborn
+git clone https://github.com/saiteja1302-leo/financial-fraud-detection.git
+
+cd financial-fraud-detection
 ```
 
-### 2. Generate synthetic dataset
+### 2. Create a virtual environment
+
 ```bash
-python python/generate_dataset.py
-```
-Outputs: `data/employees.csv` and `data/access_logs.csv`
+python3 -m venv venv
 
-### 3. Run risk scoring engine
+source venv/bin/activate
+```
+
+### 3. Install dependencies
+
 ```bash
-python python/risk_scoring.py
+pip install -r requirements.txt
 ```
-Outputs enriched CSVs with risk scores and ML anomaly flags.
 
-### 4. Load in Power BI
-- Open Power BI Desktop
-- Get Data → Text/CSV → select files from `data/`
-- Create relationships on `employee_id`
-- Apply DAX measures (see below)
+### 4. Configure MySQL
 
-### 5. Run SQL queries
+Install and start MySQL.
+
+Create a local `.env` file in the project root with your database configuration:
+
+```env
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=your_username
+DB_PASSWORD=your_password
+DB_NAME=paysim_fraud
+```
+
+Use your actual local database credentials. Never commit `.env` to GitHub.
+
+### 5. Prepare the database
+
+Execute the SQL scripts in the `sql/` directory in the appropriate order.
+
+Ensure that the PaySim dataset is available locally and that the database feature table has been created successfully.
+
+### 6. Train and evaluate models
+
 ```bash
-# SQLite example
-sqlite3 risk.db < sql/risk_queries.sql
+python -m src.train_models
 ```
 
----
+This generates trained model files, evaluation metrics, precision-recall curves, predictions, and SHAP-related outputs.
 
-## Dataset Schema
+### 7. Launch the dashboard
 
-### employees.csv
-| Column | Type | Description |
-|---|---|---|
-| employee_id | VARCHAR | Primary key (EMP1000-EMP1149) |
-| full_name | VARCHAR | Synthetic employee name |
-| email | VARCHAR | Corporate email address |
-| department | VARCHAR | One of 7 departments |
-| role | VARCHAR | Job title |
-| hire_date | DATE | Employment start date |
-| manager_id | VARCHAR | Foreign key → employee_id |
-| employment_status | VARCHAR | Active / On_Leave / Terminating |
-
-### access_logs.csv
-| Column | Type | Description |
-|---|---|---|
-| log_id | VARCHAR | Unique event ID |
-| employee_id | VARCHAR | FK → employees |
-| department | VARCHAR | Employee's department |
-| timestamp | DATETIME | Full event datetime |
-| date | DATE | Event date |
-| hour | INT | Hour of day (0-23) |
-| day_of_week | VARCHAR | Day name |
-| is_weekend | BOOLEAN | True if Saturday/Sunday |
-| is_after_hours | BOOLEAN | True if outside 09:00-18:00 |
-| resource_type | VARCHAR | Type of resource accessed |
-| sensitivity_level | VARCHAR | Public / Internal / Confidential / Highly Confidential |
-| action | VARCHAR | VIEW / DOWNLOAD / EDIT / DELETE / SHARE / PRINT / COPY |
-| location | VARCHAR | Office / Home / VPN / Unknown / Foreign_IP / Proxy |
-| download_size_mb | FLOAT | Data transferred in MB |
-| session_duration_min | INT | Session length in minutes |
-| access_failed | BOOLEAN | True if authentication failed |
-| ip_address | VARCHAR | Source IP address |
-| device_type | VARCHAR | Laptop / Desktop / Mobile / Unknown |
-| vpn_used | BOOLEAN | True if VPN connection |
-
----
-
-## Risk Scoring Methodology
-
-### Rule-Based Scoring (60% weight)
-
-| Factor | Points |
-|---|---|
-| Highly Confidential resource | +30 |
-| After-hours access | +20 |
-| Confidential resource | +20 |
-| DELETE action | +25 |
-| SHARE action | +20 |
-| COPY action | +18 |
-| DOWNLOAD action | +15 |
-| Foreign IP location | +35 |
-| Proxy location | +28 |
-| Unknown location | +22 |
-| Weekend access | +15 |
-| Download > 100MB | +25 |
-| Download > 50MB | +15 |
-| Failed authentication | +10 |
-
-### ML Anomaly Detection (40% weight)
-
-Uses **Isolation Forest** with 13 behavioral features:
-- Total events, after-hours percentage, failed access rate
-- Total/max download volume, highly-confidential access count
-- Foreign IP events, proxy events, delete/share event counts
-- High-sensitivity access percentage, avg/max rule score
-
-The algorithm flags the most isolated employees as anomalies (contamination = 8%).
-
-### Final Risk Score
-```
-Final Score = (Avg Rule Score × 0.60) + (ML Anomaly Score × 0.40)
+```bash
+python -m streamlit run app.py
 ```
 
-| Score | Risk Level |
-|---|---|
-| ≥ 70 | Critical |
-| 50–69 | High |
-| 30–49 | Medium |
-| < 30 | Low |
+## Limitations
 
----
+- The full feature model includes post-transaction information and is not appropriate for pre-transaction deployment.
+- The real-time feature model requires further validation under production-like conditions.
+- Historical test performance does not guarantee future fraud detection performance.
+- The current dashboard uses generated CSV artifacts rather than a continuously streaming transaction feed.
+- Production deployment would require an API layer, monitoring, drift detection, alert management, and periodic model retraining.
 
-## Power BI DAX Measures
+## Future Improvements
 
-```dax
--- High Risk Event Rate
-High Risk Rate = 
-DIVIDE(
-    CALCULATE(COUNTROWS(access_logs_enriched), access_logs_enriched[rule_score] >= 60),
-    COUNTROWS(access_logs_enriched)
-)
-
--- After-Hours Access %
-After Hours Pct = 
-DIVIDE(
-    CALCULATE(COUNTROWS(access_logs_enriched), access_logs_enriched[is_after_hours] = TRUE()),
-    COUNTROWS(access_logs_enriched)
-)
-
--- Total Data Exfiltration Risk (MB)
-Exfiltration Risk MB = 
-CALCULATE(
-    SUM(access_logs_enriched[download_size_mb]),
-    access_logs_enriched[location] IN {"Foreign_IP", "Proxy", "Unknown"}
-)
-
--- Employees Above Risk Threshold
-Critical Employees = 
-CALCULATE(
-    COUNTROWS(employee_risk_scores),
-    employee_risk_scores[risk_level] IN {"Critical", "High"}
-)
-```
-
----
-
-## SQL Query Library (25 Queries)
-
-| # | Query | Purpose |
-|---|---|---|
-| Q01 | Executive Dashboard Summary | KPI overview |
-| Q02 | Risk Level Distribution | Workforce risk breakdown |
-| Q03 | Daily Active Users & Risk Trend | 30-day view |
-| Q04 | Top 20 Highest Risk Employees | Priority investigation list |
-| Q05 | ML Anomaly Employees | Isolation Forest flagged |
-| Q06 | Employee vs Dept Average | Peer comparison |
-| Q07 | Terminating Employees | Departing high-risk employees |
-| Q08 | After-Hours by Department | Dept comparison |
-| Q09 | Hourly Access Heat Map | Time pattern analysis |
-| Q10 | Suspicious Location Access | Foreign IP & proxy |
-| Q11 | Weekend Warriors | Weekend access analysis |
-| Q12 | Top Data Downloaders | Exfiltration candidates |
-| Q13 | Single-Event Large Downloads | >100MB events |
-| Q14 | File Share/Copy Cascade | Same-day bulk sharing |
-| Q15 | Highly Confidential Access Log | Sensitive resource tracking |
-| Q16 | Cross-Department Access | Unusual resource access |
-| Q17 | Repeated Auth Failures | Brute-force indicators |
-| Q18 | Brute-Force Pattern Detection | Per-day failure windows |
-| Q19 | Department Risk Leaderboard | Dept-level comparison |
-| Q20 | Monthly Risk Escalation | 12-month trend |
-| Q21 | Week-Over-Week Risk Change | WoW analysis with LAG() |
-| Q22 | Full Audit Trail | Single employee investigation |
-| Q23 | Peer Comparison | Outlier detection |
-| Q24 | Suspicious Sequence | After-hours + confidential + large download |
-| Q25 | Delete Event Analysis | Data destruction indicators |
-
----
-
-## Key Findings (FY 2024)
-
-- **3 Critical risk employees** detected — all exhibiting 100% after-hours access and large-scale downloads from foreign IPs
-- **33.2%** of all access events classified as high-risk (score ≥ 60)
-- **40.9%** of events involved Highly Confidential resources
-- **HR department** carries highest average risk score (64.8) despite smaller headcount
-- **Engineering** accounts for the largest data volume (46,737 MB total downloads)
-- **12 employees** flagged as behavioral anomalies by Isolation Forest
-
----
-
-## Extending the Project
-
-1. **Real-time pipeline**: Replace CSV ingestion with Kafka + Spark Streaming
-2. **Alert system**: Connect Power BI alerts to Teams/Slack webhooks
-3. **UEBA integration**: Add user entity behavior analytics features (typing speed, mouse patterns)
-4. **SIEM connector**: Export to Splunk or Microsoft Sentinel
-5. **Explainable AI**: Add SHAP values to explain individual risk scores
-
----
-
-## License
-
-MIT — free for commercial and educational use.
+- Implement a real-time transaction scoring API.
+- Build a dedicated SQL fraud analytics layer.
+- Add account-level behavioural monitoring.
+- Implement rolling transaction velocity features.
+- Introduce model drift monitoring.
+- Automate model retraining and evaluation.
+- Integrate real-time alerts and investigation workflows.
+- Improve dashboard design and deployment.
 
 ## Author
 
-Sai Teja Panda
+**Sai Teja**
 
-National Institute Of Technology Surathkal
+Mining Engineering | Machine Learning | Data Analytics
+
+GitHub: [@saiteja1302-leo](https://github.com/saiteja1302-leo)
+
+---
+
+<p align="center">
+  <strong>Built with Python, SQL, Machine Learning and Explainable AI.</strong>
+</p>
+
