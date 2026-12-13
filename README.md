@@ -117,6 +117,6 @@ Example (template mode):
 - [x] Evaluate (precision, recall, PR-AUC) and tune the threshold
 - [x] SHAP feature importance
 - [x] Plain-English explanation layer
-- [ ] Streamlit dashboard
+- [x] Streamlit dashboard
 
 
